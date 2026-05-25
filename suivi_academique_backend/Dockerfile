@@ -63,7 +63,14 @@ RUN chown -R $user:www-data /var/www \
     && chmod -R 755 /var/www/storage \
     && chmod -R 755 /var/www/bootstrap/cache
 
-USER $user
+# Permettre à Nginx et Supervisor d'écrire sans root
+RUN mkdir -p /var/run/nginx /var/log/nginx /var/log/supervisor \
+    && chown -R $user:$user /var/run/nginx /var/log/nginx /var/log/supervisor \
+    && touch /var/run/nginx/nginx.pid \
+    && chown $user:$user /var/run/nginx/nginx.pid
+
+# ⚠️ PAS de USER ici — Supervisor doit démarrer en root
+# Il descend lui-même en privilèges via user= dans supervisord.conf
 
 EXPOSE 80
 
