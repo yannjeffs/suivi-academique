@@ -1,0 +1,16 @@
+# ── Identifiants du projet (à récupérer depuis SonarQube Cloud) ──────────────
+sonar.projectKey=TON_ORG_suivi-academique-frontend
+sonar.organization=TON_ORG
+
+# ── Sources ───────────────────────────────────────────────────────────────────
+sonar.sources=src
+sonar.exclusions=**/node_modules/**,**/*.spec.ts,src/environments/**
+
+# ── Tests ─────────────────────────────────────────────────────────────────────
+sonar.tests=src
+sonar.test.inclusions=**/*.spec.ts
+
+# ── Couverture de code ────────────────────────────────────────────────────────
+# Karma génère ce fichier avec --code-coverage
+sonar.javascript.lcov.reportPaths=coverage/suivi-academique-frontend/lcov.info
+# Adapte le chemin si le dossier coverage porte un nom différent

@@ -1,0 +1,18 @@
+# ── Identifiants du projet (à récupérer depuis SonarQube Cloud) ──────────────
+sonar.projectKey=TON_ORG_suivi-academique-backend
+sonar.organization=TON_ORG
+
+# ── Sources ───────────────────────────────────────────────────────────────────
+sonar.sources=app,routes,config,database
+sonar.exclusions=**/vendor/**,**/storage/**,**/bootstrap/cache/**
+
+# ── Tests ─────────────────────────────────────────────────────────────────────
+sonar.tests=tests
+
+# ── Couverture de code ────────────────────────────────────────────────────────
+# Généré par PHPUnit avec --coverage-clover
+sonar.php.coverage.reportPaths=coverage.xml
+
+# ── Résultats de tests ────────────────────────────────────────────────────────
+# Généré par PHPUnit avec --log-junit
+sonar.php.tests.reportPath=test-results.xml
