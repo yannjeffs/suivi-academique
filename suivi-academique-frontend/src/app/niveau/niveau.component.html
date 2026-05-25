@@ -1,0 +1,26 @@
+<div class="container mt-4"></div>
+  <h2>Liste des Niveaux</h2>
+  <div *ngIf="loading">Chargement en cours...</div>
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Filière</th>
+        <th>Description</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let niveau of niveaux">
+        <td>{{ niveau.code_niveau }}</td>
+        <td>{{ niveau.label_niveau }}</td>
+        <td>{{ niveau.desc_niveau }}</td>
+        <td>{{ niveau.filiere?.label_filiere }}</td>
+        <td>
+          <button class="btn btn-success me-2">Modifier</button>
+          <button (click)="deleteNiveau(niveau.code_niveau!)" class="btn btn-danger">Supprimer</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>

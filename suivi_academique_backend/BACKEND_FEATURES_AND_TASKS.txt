@@ -1,0 +1,135 @@
+Suivi académique — Backend : Fonctions, tâches et sous-tâches
+
+Contexte : code Laravel (dossier `suivi_academique_backend`). Résumé des fonctionnalités extraites des controllers et models présents.
+
+Fichiers principaux analysés (exemples) :
+- app/Http/Controllers/AuthController.php
+- app/Http/Controllers/PersonnelController.php
+- app/Http/Controllers/FiliereController.php
+- app/Http/Controllers/NiveauController.php
+- app/Http/Controllers/UeController.php
+- app/Http/Controllers/EcController.php
+- app/Http/Controllers/SalleController.php
+- app/Http/Controllers/ProgrammationController.php
+- app/Http/Controllers/EnseigneController.php (vide)
+- app/Models/Personnel.php, Filiere.php, Niveau.php, Ue.php, Ec.php, Programmation.php, Salle.php
+- routes/api.php (vide), routes/web.php
+
+Fonctionnalités backend (par domaine)
+
+1) Authentification & sessions
+- Inscription personnel
+  - Validation des champs (code, nom, prénom, sexe, phone, email, mot de passe, type)
+  - Hash du mot de passe
+  - Création du `Personnel` et génération d'un token (Sanctum)
+- Connexion
+  - Vérification identifiants, Hash::check
+  - Gestion / suppression éventuelle d'anciens tokens
+  - Génération d'un token avec expiration
+  - Envoi d'un email de notification de connexion (LoginNotification)
+- Déconnexion
+  - Suppression du token courant
+
+Tâches & sous-tâches (Auth)
+- Vérifier routes d'API (`routes/api.php`) et point d'entrée `/api/register` `/api/login`
+- Harmoniser la gestion et la durée des tokens
+- Gérer proprement la suppression des anciens tokens (vérifier requête SQL actuelle)
+- Ajouter tests d'intégration (register/login/logout)
+
+2) Gestion du Personnel (CRUD)
+- Fonctionnalités
+  - Lister tout le personnel
+  - Créer un personnel (validation + hash)
+  - Récupérer un personnel par id
+  - Mettre à jour (validation conditionnelle) et (re)hash mot de passe si fourni
+  - Supprimer un personnel
+- Tâches & sous-tâches
+  - Vérifier contraintes `unique` (code_pers, login_pers)
+  - Tests unitaires et de validation
+  - Protéger routes sensitives (auth + rôles)
+
+3) Filières & Niveaux
+- Fonctionnalités
+  - CRUD pour `Filiere` (index retourne `niveaux` liés)
+  - CRUD pour `Niveau` (vérifie existence `code_filiere`)
+  - Relations : Filiere 1-N Niveau, Niveau 1-N Ue
+- Tâches & sous-tâches
+  - Exposer endpoints RESTful (GET/POST/PUT/DELETE)
+  - Validation des relations (exists:filiere)
+  - Tests pour cascade / intégrité référentielle
+
+4) UE & EC
+- Fonctionnalités
+  - CRUD `Ue` (appartient à `Niveau`) ; Ue hasMany `Ec`
+  - CRUD `Ec` (doit référencer `code_ue`, heures, etc.)
+- Tâches & sous-tâches
+  - Corriger bug dans `UeController::update` (`$ues::update` → `$ues->update`)
+  - Valider existence de `code_ue` lors de création d'`Ec`
+  - Ajouter endpoints manquants si nécessaire
+
+5) Salles
+- Fonctionnalités
+  - CRUD `Salle`
+  - Filtrage : salles disponibles / non disponibles
+  - Export PDF des salles (`downloadPdf`, `viewPdf`) via DomPDF
+- Tâches & sous-tâches
+  - Ajouter template blade `resources/views/pdf/salles.blade.php` si manquant
+  - Tests PDF + permissions
+  - Endpoint pour disponibilité et recherche
+
+6) Programmation (planning)
+- Fonctionnalités
+  - Création d'une programmation liant `code_ec`, `num_salle`, `code_pers`, dates, heures, statut
+  - Modèles relationnels vers `Ec`, `Salle`, `Personnel`
+- Observations
+  - Plusieurs méthodes (index, show, update, destroy) vides — implémenter
+- Tâches & sous-tâches
+  - Implémenter CRUD complet pour `Programmation`
+  - Ajouter logique métier : détection conflit horaire (salle / enseignant)
+  - Ajouter filtres (par date, par enseignant, par salle)
+  - Notifications / emails en cas de changement
+
+7) Enseignements (`Enseigne`)
+- Observations : controller présent mais non implémenté
+- Tâches
+  - Définir modèle métier (affecter EC à enseignant : créa, suppression, liste)
+  - Implémenter CRUD + validations
+
+8) Routes & organisation API
+- Observations
+  - `routes/api.php` vide → vérifier `web.php` : l'API n'est pas centralisée sous `/api`
+- Tâches
+  - Déplacer / déclarer routes API dans `routes/api.php`
+  - Appliquer `auth:sanctum` sur routes protégées
+  - Documenter routes (Postman / OpenAPI via l5-swagger)
+
+9) Qualité, tests et sécurité
+- Tâches générales
+  - Ajouter tests PHPUnit pour controllers (validation & erreurs)
+  - Ajouter tests d'intégration pour flows auth + programmation
+  - Scanner vulnérabilités des dépendances (composer audit / phpstan)
+  - Vérifier règles CORS / config mail / config queue
+
+Priorisation (résumé)
+- Priorité haute
+  - Stabiliser routes API, corriger bugs critiques (UeController update), sécuriser Auth et tokens
+  - Implémenter Programmation CRUD
+- Priorité moyenne
+  - Implémenter Enseigne, PDF templates, validation conflits planning
+  - Intégration front-end auth (token) — coordination avec frontend
+- Priorité basse
+  - Tests E2E, CI, documentation complète, optimisation des requêtes
+
+Livrables backend recommandés
+- Fichier de spécification backend (ce fichier)
+- Postman collection pour endpoints CRUD
+- Branch `fix/backend-stabilization` avec corrections critiques
+- Suite de tests PHPUnit couvrant controllers principaux
+
+Étapes suivantes proposées (je peux exécuter)
+- Générer automatiquement une Postman collection minimaliste depuis les controllers.
+- Corriger immédiatement les bugs mineurs (ex. `$ues->update`) et créer une branche de correction.
+- Générer le fichier DOCX si vous préférez le format Word.
+
+---
+Fichier créé automatiquement : `suivi_academique_backend/BACKEND_FEATURES_AND_TASKS.txt`

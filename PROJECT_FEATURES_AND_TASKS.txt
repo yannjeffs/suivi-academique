@@ -1,0 +1,121 @@
+Projet: Suivi académique — Résumé des fonctionnalités et tâches
+
+**Contexte** : projet Laravel (backend) + Angular (frontend) pour le suivi académique d'une école. Contenu extrait du code source (controllers, modèles, routes, composants, services).
+
+**Fichiers scannés (exemples clés)**:
+- Backend controllers: app/Http/Controllers/AuthController.php, PersonnelController.php, FiliereController.php, NiveauController.php, UeController.php, EcController.php, SalleController.php, ProgrammationController.php, EnseigneController.php
+- Backend models: app/Models/Personnel.php, Filiere.php, Niveau.php, Ue.php, Ec.php, Programmation.php, Salle.php
+- Routes: routes/api.php (vide), routes/web.php (présent)
+- Frontend: src/app/app.routes.ts, src/app/content, src/app/filiere, src/app/ue, services: auth.service.ts, filiere.service.ts, niveau.service.ts
+
+**Fonctionnalités principales (extraites)**
+- Authentification & sécurité
+  - Enregistrement de personnel (`AuthController::register`) : validation, hash mot de passe, création token via Sanctum, réponse JSON.
+  - Login (`AuthController::login`) : validation, vérification mot de passe, création token limité, envoi d'un email de notification (`LoginNotification`), gestion d'erreur d'email.
+  - Logout (`AuthController::logout`) : suppression du token actuel.
+
+- Gestion du personnel (CRUD)
+  - `PersonnelController`: index (liste), store (création validée, hash mot de passe), show, update (validation partielle), destroy (soft delete ou delete simple).
+  - `Personnel` model : relations vers `Enseigne` et `Programmation`, authentifiable (extends Authenticatable) et token via Sanctum.
+
+- Gestion des filières et niveaux
+  - `FiliereController`: index (avec `niveaux`), store, show, update, destroy.
+  - `Filiere` model: relation one-to-many vers `Niveau`.
+  - `NiveauController`: index, store (vérifie `code_filiere` existant), show, update, destroy.
+  - `Niveau` model: appartient à `Filiere`; aMany `Ue`.
+
+- UE (Unités d'enseignement)
+  - `UeController`: index, store, show, update, destroy.
+  - `Ue` model: appartient à `Niveau`, hasMany `Ec`.
+
+- EC (Éléments constitutifs)
+  - `EcController`: index, store, show, update, destroy.
+  - `Ec` lié à `Ue`, possède nbh/nbs (heures etc.).
+
+- Salles
+  - `SalleController`: index, store, show, update, destroy.
+  - Fonctions spécifiques: `getAvailableSalles()`, `getUnavailableSalles()`, export PDF (`downloadPdf`, `viewPdf`) via DomPDF.
+
+- Programmation (planning / affectation)
+  - `ProgrammationController::store` : créer un enregistrement liant `code_ec`, `num_salle`, `code_pers`, `date`, `date_debut`, `date_fin`, `nbre_heure`, `statut` (EN COURS/EN ATTENTE/ACHEVER).
+  - `Programmation` model: relations vers `Ec`, `Personnel`, `Salle`.
+
+- Enseignements
+  - `EnseigneController` présent mais méthodes vides (à implémenter) ; `Enseigne` model existe.
+
+- Frontend (Angular)
+  - Routes principales: '', 'inscription', 'filiere', 'niveau', 'ec/:data', 'ec', 'ue', 'salle'.
+  - `FiliereComponent`: liste des filières, formulaire création, utilise `FiliereService`.
+  - `FiliereService`: endpoints HTTP vers `http://localhost:8000/filieres` (GET, POST, PUT, DELETE).
+  - `NiveauService`: endpoints vers `http://localhost:8000/niveaux` (GET, POST, PUT, DELETE).
+  - `AuthService`: gestion simple de session côté client (localStorage), méthodes `register`, `login`, `logout`, `isAuthenticated` (implémentation partielle — registration envoie au backend; login local simplifié).
+  - Composants vides ou basiques: `UeComponent` minimal, `ContentComponent` utilitaires d'UI.
+
+**Endpoints identifiés (observés depuis services / controllers)**
+- Auth: POST /api/register (ou /register selon routes), POST /api/login, POST /api/logout
+- Filières: GET /filieres, POST /filieres, PUT /filieres/{code_filiere}, DELETE /filieres/{id}
+- Niveaux: GET /niveaux, POST /niveaux, PUT /niveaux/{code_niveau}, DELETE /niveaux/{id}
+- UE: endpoints RESTful gérés par `UeController` (index, store, show, update, destroy)
+- EC: endpoints RESTful gérés par `EcController`
+- Salles: endpoints RESTful + GET available/unavailable + PDF download/stream
+- Programmation: POST /programmation (création) — autres méthodes à implémenter
+- Note: `routes/api.php` est vide; le frontend appelle des routes racine (`/filieres`, `/niveaux`) — vérifier `routes/web.php` pour les définitions ou middleware.
+
+**Observations techniques & lacunes à corriger**
+- `routes/api.php` vide : vérifier où les routes sont définies (probablement `web.php`) ; standardiser API sous `/api` et adapter le frontend.
+- `EnseigneController` non implémenté — fonctionnalités d'affectation d'enseignants aux EC manquantes.
+- Certaines méthodes de controllers (Programmation index/show/update/destroy) sont vides.
+- Gestion des tokens dans `AuthController::login` : code supprime tokens précédents de façon peu claire (requête sur `personal_access_tokens`), vérifier logique.
+- `UeController::update` utilise `$ues::update(...)` (statique) — probable bug, devrait être `$ues->update(...)`.
+- Frontend `AuthService.login` n'appelle pas le backend (implémentation locale) — sécurité et intégration à corriger.
+- Validation et messages d'erreur à harmoniser et traduire selon besoins UX.
+
+**Tâches et sous-tâches (priorisées)**
+1) Stabiliser l'API backend (haute priorité)
+  - 1.1. Revoir `routes/api.php` et `routes/web.php` : centraliser les endpoints API sous `/api`.
+  - 1.2. Exposer routes RESTful pour tous les controllers (Personnel, Filiere, Niveau, Ue, Ec, Salle, Programmation, Enseigne).
+  - 1.3. Corriger bugs évidents dans controllers (ex. `$ues::update` → `$ues->update`).
+  - 1.4. Compléter méthodes manquantes (Programmation index/show/update/destroy, EnseigneController CRUD).
+  - 1.5. Harmoniser codes HTTP et messages JSON.
+
+2) Sécurité & Auth (haute priorité)
+  - 2.1. Vérifier configuration Sanctum (tokens & expiration) et nettoyage des anciens tokens.
+  - 2.2. Faire en sorte que `AuthService.login` appelle l'API et stocke `access_token` retourné.
+  - 2.3. Protéger routes API avec middleware `auth:sanctum`.
+  - 2.4. Tests: test d'inscription/login/logout, tokens expirés.
+
+3) Fonctionnalités métier (moyenne priorité)
+  - 3.1. Gestion complète des `Enseigne` (affecter EC à des enseignants): CRUD + règles métier.
+  - 3.2. Programmation/plannification: validation conflit de salle/enseignant, notifications, statut.
+  - 3.3. PDF export des salles — tests et templates views (`resources/views/pdf/salles.blade.php`).
+
+4) Frontend (moyenne priorité)
+  - 4.1. Intégrer l'auth complet (login via backend, gestion tokens, interceptor HTTP pour Authorization header).
+  - 4.2. Pages CRUD: filiére, niveau, ue, ec, salle, programmation, personnel, inscription.
+  - 4.3. Formulaires: validation côté client, feedback utilisateur.
+  - 4.4. Composants manquants/peu implémentés: compléter `UeComponent`, `EcComponent`, `SalleComponent`, `InscriptionComponent`.
+  - 4.5. Tests unitaires pour services et composants.
+
+5) Tests & QA (moyenne priorité)
+  - 5.1. Écrire tests PHPUnit pour controllers (validation, permissions, erreurs).
+  - 5.2. Tests end-to-end / intégration (Postman collection ou Cypress).
+  - 5.3. Tests unit Angular (Karma/Jasmine) pour services et composants.
+
+6) Documentation & déploiement (basse priorité)
+  - 6.1. README: instructions d'installation (composer, npm, env, migration, seeders).
+  - 6.2. Postman collection et spec OpenAPI (l5-swagger déjà présent — générer specs).
+  - 6.3. CI: pipelines tests, lint, build front-end, migrations.
+
+**Livrables proposés**
+- Document Word/PDF de la spécification fonctionnelle (basé sur ce fichier).
+- Liste de tâches JIRA/Trello exportable (issues par tâche ci-dessus).
+- Postman collection pour tester les endpoints.
+- Branch de correction: `fix/api-stabilization` contenant corrections critiques (UeController, routes, Auth flow).
+
+**Étapes suivantes immédiates (je peux exécuter)**
+- Générer un document Word (.docx) à partir de ce texte (me confirmer si vous voulez .docx ou .odt).
+- Ajouter corrections rapides dans le code (ex. `$ues->update`) et exécuter les tests.
+- Créer une Postman collection minimaliste pour les endpoints identifiés.
+
+---
+Fichier généré automatiquement: PROJECT_FEATURES_AND_TASKS.txt

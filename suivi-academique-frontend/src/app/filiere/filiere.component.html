@@ -1,0 +1,26 @@
+<div class="container w-50 mx-auto mt-5">
+    <h1>Filiere component</h1>
+    <p>Welcome to the filiere page</p>
+    <div>
+        <form method="post" #form="ngForm" (ngSubmit)="onSubmit(form)">
+            <div class="mb-3">
+                <label for="code_filiere" class="form-label">Code filière</label>
+                <input type="text" class="form-control" id="code_filiere" name="code_filiere" ngModel required>
+            </div>
+
+            <div class="mb-3">
+                <label for="libelle_filiere" class="form-label">Libellé filière</label>
+                <input type="text" class="form-control" id="libelle_filiere" name="libelle_filiere" ngModel required>
+            </div>
+
+            <div class="mb-3">
+                <label for="description" class="form-label">Description</label>
+                <textarea class="form-control" id="description" name="description" rows="3" ngModel></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="!form.valid">
+                Soumettre filière
+            </button>
+        </form>
+    </div>
+</div>
