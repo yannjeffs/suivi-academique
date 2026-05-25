@@ -1,0 +1,74 @@
+name: CI — Backend Laravel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  backend:
+    name: 🐘 Laravel — Lint, Test & Sonar
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout (historique complet pour Sonar)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mbstring, pdo, pdo_mysql, bcmath, gd, zip, opcache
+          # PCOV est plus rapide que Xdebug pour la couverture seule
+          coverage: pcov
+
+      # ── Dépendances (avec dev pour les tests) ─────────────────────────────
+      - name: Installer les dépendances Composer
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Copier .env d'exemple
+        run: cp .env.example .env
+
+      - name: Générer la clé d'application
+        run: php artisan key:generate
+
+      # ── Lint syntaxique PHP ────────────────────────────────────────────────
+      - name: Vérifier la syntaxe PHP
+        run: find app config routes -name "*.php" | xargs php -l
+
+      - name: Vérifier la configuration Laravel
+        run: php artisan config:clear && php artisan route:list --compact
+
+      # ── Tests PHPUnit + couverture ─────────────────────────────────────────
+      # Génère backend/coverage.xml (utilisé par SonarQube)
+      # La DB SQLite en mémoire évite de provisionner MySQL dans le runner
+      - name: Tests PHPUnit avec couverture
+        run: |
+          php artisan test \
+            --coverage-clover=coverage.xml \
+            --log-junit=test-results.xml
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
+
+      # ── Analyse SonarQube Cloud ────────────────────────────────────────────
+      - name: SonarQube Cloud Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        with:
+          projectBaseDir: backend
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
